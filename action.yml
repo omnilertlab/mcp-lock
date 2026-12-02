@@ -1,0 +1,32 @@
+name: "mcp-lock verify"
+description: "Verify pinned MCP server tool schemas against mcp-lock.json using the OmniLertLab MCP Trust Ledger. Fails CI on unreviewed drift."
+author: "OmniLertLab"
+branding:
+  icon: "shield"
+  color: "green"
+inputs:
+  lockfile:
+    description: "Path to mcp-lock.json (relative to the repository root)."
+    required: false
+    default: "mcp-lock.json"
+  ledger-api-url:
+    description: "Trust Ledger API base URL."
+    required: false
+    default: "https://omnilert-mcp-ledger-api.yazduniaca.workers.dev"
+  live:
+    description: "Probe servers live instead of using the Ledger API ('true'/'false'). Live probing is read-only (initialize + tools/list only)."
+    required: false
+    default: "false"
+  strict:
+    description: "Fail if any pinned server is not indexed in the Trust Ledger ('true'/'false')."
+    required: false
+    default: "false"
+runs:
+  using: "composite"
+  steps:
+    - shell: bash
+      run: |
+        ARGS=(verify --lockfile "${{ inputs.lockfile }}" --api "${{ inputs.ledger-api-url }}")
+        if [ "${{ inputs.live }}" = "true" ]; then ARGS+=(--live); fi
+        if [ "${{ inputs.strict }}" = "true" ]; then ARGS+=(--strict); fi
+        node "${{ github.action_path }}/packages/cli/dist/index.js" "${ARGS[@]}"

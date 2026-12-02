@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-02T09:24:32.565Z",
+  "ledgerApi": "https://omnilert-mcp-ledger-api.yazduniaca.workers.dev",
+  "servers": {
+    "omnilertlab/compliance-api": {
+      "url": "https://omnilert-compliance-api.yazduniaca.workers.dev/mcp",
+      "bundleHash": "91104e9d34f36389575b9ed062fd164492cf2214105c6e97e31060e7faf76e97",
+      "grade": "A (90)",
+      "tools": {
+        "screen_sanctions": "e44193a3dbfe22e1c7256f9c943ceff48c6a8b7d60f2d9475eb2c1d76480a0f7",
+        "validate_eu_vat": "dd29d0fb8e1e64adabb3bf0aae6d8f2dc3a17083b9874aa1807cc68ad25e701a",
+        "validate_iban": "c53beac43d480456339ad24f75aa892c9859411111fcb287aefbd7c4be68f5e0"
+      }
+    },
+    "omnilertlab/domain-trust-api": {
+      "url": "https://omnilert-domain-trust-api.yazduniaca.workers.dev/mcp",
+      "bundleHash": "3090acae04a7fb2623d5dadc2031e0dd86de225e4e4ecfa2bddec8626e4cc437",
+      "grade": "A (90)",
+      "tools": {
+        "audit_domain_trust": "73a2c4a189298ab856a339bffccd6d931665199962d50a7116e4919bc2a92d20",
+        "verify_email_deliverability": "c2941862e126a083a32aafd9f075eba544e568eaa1e645742f60eff043d8edab"
+      }
+    },
+    "omnilertlab/web-markdown-api": {
+      "url": "https://omnilert-web-markdown-api.yazduniaca.workers.dev/mcp",
+      "bundleHash": "5e5cbb988274369d464a421753ac8d6e7740f9b3e04e44c3c1bf079725dbc94d",
+      "grade": "A- (88)",
+      "tools": {
+        "audit_ai_readiness": "df19080140c918146d85dc490567f9fe006c938646831da84b93b102d05665d1",
+        "webpage_to_markdown": "c598da0320b8927d136f7307b73a698bef64f847893e0aadc0294e1b054d10dd"
+      }
+    }
+  }
+}
