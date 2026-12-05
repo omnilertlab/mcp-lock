@@ -30,10 +30,17 @@ jobs:
           registry-url: https://registry.npmjs.org
 
       - name: Check NPM_TOKEN secret is configured
-        if: ${{ secrets.NPM_TOKEN == '' }}
+        # NOTE: the `secrets` context is NOT available in `if` conditionals —
+        # GitHub rejects the whole workflow at parse time
+        # ("Unrecognized named-value: 'secrets'", no jobs, no logs).
+        # Hoist the presence test into `env` and decide inside `run` instead.
+        env:
+          NPM_TOKEN_SET: ${{ secrets.NPM_TOKEN != '' }}
         run: |
-          echo "::error::NPM_TOKEN secret is not set on this repo. Add it under Settings → Secrets and variables → Actions (an npm automation token with publish access to the @omnilertlab scope), then re-run this workflow."
-          exit 1
+          if [ "$NPM_TOKEN_SET" != "true" ]; then
+            echo "::error::NPM_TOKEN secret is not set on this repo. Add it under Settings → Secrets and variables → Actions (an npm automation token with publish access to the @omnilertlab scope), then re-run this workflow."
+            exit 1
+          fi
 
       - name: Ensure npm supports provenance
         run: npm install -g npm@latest
