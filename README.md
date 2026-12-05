@@ -10,13 +10,31 @@ Companion CLI for the [OmniLertLab MCP Trust Ledger](https://omnilert-mcp-ledger
 which continuously verifies public MCP servers for protocol conformance,
 deterministic schema integrity, and unannounced specification drift.
 
+## Install
+
+```bash
+npm install -g @omnilertlab/mcp-lock   # installs the `mcp-lock` command
+# or run without installing:
+npx @omnilertlab/mcp-lock verify
+```
+
+Requires Node.js ≥ 22. (Until the first publish lands, the same commands work
+from a checkout: `node packages/cli/dist/index.js …`.)
+
 ## Quick start
 
 ```bash
-npx mcp-lock init      # scan .mcp.json / Cursor / VS Code / Claude configs, write mcp-lock.json
-mcp-lock verify        # CI check: live schemas vs pinned hashes (exit 1 on drift)
-mcp-lock update <server>  # refresh a pinned hash after reviewing the diff
+npx @omnilertlab/mcp-lock init      # scan .mcp.json / Cursor / VS Code / Claude configs, write mcp-lock.json
+npx @omnilertlab/mcp-lock verify    # CI check: live schemas vs pinned hashes (exit 1 on drift)
+npx @omnilertlab/mcp-lock update <server>  # refresh a pinned hash after reviewing the diff
 ```
+
+With a global install the same commands are `mcp-lock init`,
+`mcp-lock verify`, `mcp-lock update <server>`.
+
+Useful flags: `--live` (probe servers directly, read-only, instead of the
+Ledger API), `--strict` (fail on servers not yet indexed in the Ledger),
+`--config <path>`, `--lockfile <path>`, `--api <url>`, `--out <path>`.
 
 ## Example `mcp-lock.json`
 
@@ -46,12 +64,22 @@ Edge MCP servers is [`mcp-lock.json`](./mcp-lock.json) in this repo.)
 ## GitHub Action
 
 ```yaml
-- uses: omnilertlab/mcp-lock@v1
-  with:
-    lockfile: mcp-lock.json
-    # live: 'true'    # probe servers live instead of the Ledger API
-    # strict: 'true'  # fail on servers not yet indexed in the Ledger
+jobs:
+  verify-mcp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: omnilertlab/mcp-lock@v1
+        with:
+          lockfile: mcp-lock.json
+          # live: 'true'    # probe servers live instead of the Ledger API
+          # strict: 'true'  # fail on servers not yet indexed in the Ledger
 ```
+
+The Action runs the committed `packages/cli/dist/index.js` bundle directly —
+no npm install needed. (npm releases are published by
+`.github/workflows/publish.yml` on `v*` tags, once the `NPM_TOKEN` repository
+secret is set.)
 
 ## How verification works
 
@@ -79,10 +107,12 @@ Edge MCP servers is [`mcp-lock.json`](./mcp-lock.json) in this repo.)
 
 ```
 mcp-lock/
+├── .github/workflows/publish.yml  # publish @omnilertlab/mcp-lock to npm on v* tags
 ├── action.yml            # reusable GitHub Action (composite)
+├── LICENSE               # MIT
 ├── mcp-lock.json         # sample lockfile (our 3 Edge MCP servers, real hashes)
 ├── packages/
-│   ├── cli/              # mcp-lock CLI (src/index.ts, test/e2e.sh)
+│   ├── cli/              # @omnilertlab/mcp-lock CLI (src/index.ts, test/e2e.sh)
 │   └── verifier/         # deterministic hashing, probe, semantic diff, grading (Vitest 27/27)
 ```
 

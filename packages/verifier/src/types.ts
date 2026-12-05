@@ -24,6 +24,14 @@ export interface ProbeResult {
   ok: boolean;
   /** Milliseconds for the full initialize + tools/list handshake. */
   latencyMs: number;
+  /**
+   * Milliseconds for the initialize round-trip only. The latency band in
+   * grading measures this, not the full probe (notifications + tools/list
+   * + OAuth metadata fetch can dominate the total on slow servers).
+   * Absent on probes recorded before 2026-12-05; graders fall back to
+   * latencyMs in that case.
+   */
+  handshakeMs?: number;
   httpStatus?: number;
   protocolVersion?: string;
   serverInfo?: McpServerInfo;
@@ -33,6 +41,8 @@ export interface ProbeResult {
   error?: { code?: number; message: string };
   /** Transport-level failure (timeout, DNS, TLS, non-JSON, ...). */
   transportError?: string;
+  /** True when the failure came from the VM egress proxy (HTTP body contains `policy_denied`), not from the probed server. */
+  egressGate?: boolean;
   /** Whether notifications/initialized returned a clean 202/200. */
   notificationsAcked: boolean;
   /** Whether the origin serves /.well-known/oauth-protected-resource. */
@@ -57,6 +67,8 @@ export interface Baseline {
   bundleHash: string;
   grade: Grade;
   latencyMs: number;
+  /** Initialize-only round-trip (see ProbeResult.handshakeMs). */
+  handshakeMs?: number;
 }
 
 export type GradeLetter = 'A+' | 'A' | 'A-' | 'B+' | 'B' | 'B-' | 'C+' | 'C' | 'C-' | 'D' | 'F';

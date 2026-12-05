@@ -13,10 +13,16 @@ approval/click is needed — see `staged/mcp-lock/` + the Phase 2 report).
 ## Commands
 
 ```bash
-mcp-lock init              # scan .mcp.json / Cursor / VS Code / Claude configs, write mcp-lock.json
+mcp-lock init              # scan IDE configs (Claude Code, Cursor, Windsurf, VS Code, Claude Desktop), write mcp-lock.json
 mcp-lock verify            # CI: live schemas vs pinned hashes; non-zero exit on drift
 mcp-lock update <server>   # refresh a pinned hash after reviewing the diff
 ```
+
+`init` scans, in order: `.mcp.json` (Claude Code project / generic),
+`.cursor/mcp.json` + `~/.cursor/mcp.json` (Cursor), `.vscode/mcp.json` +
+`~/.config/Code/User/mcp.json` (VS Code, `servers` or `mcpServers` key),
+`~/.claude.json` (Claude Code user), `~/.codeium/windsurf/mcp_config.json`
+(Windsurf), Claude Desktop config. Each pinned line names its source config.
 
 Flags: `--config <path>`, `--lockfile <path>`, `--api <url>`,
 `--live` (probe servers directly, read-only), `--strict` (fail on unindexed servers).
@@ -33,11 +39,15 @@ Flags: `--config <path>`, `--lockfile <path>`, `--api <url>`,
 ## Tests (verified 2026-12-02)
 
 - `npm run typecheck` — clean (`tsc --noEmit`).
-- `npm test` — `test/e2e.sh`, **13/13 assertions passed** against the live API:
+- `npm test` — `test/e2e.sh`, **18/18 assertions passed** against the live API:
   init pins the 3 real own-server bundle hashes, verify exit 0, tampered hash
   → exit 1 + DRIFT, update restores + verify exit 0, `verify --live` exit 0,
-  `--strict` fails on unknown.
-- Verifier: Vitest **27/27** (`packages/verifier/`).
+  `--strict` fails on unknown, plus IDE discovery: Claude Code
+  (`~/.claude.json`), Windsurf (`~/.codeium/windsurf/mcp_config.json`),
+  Cursor user (`~/.cursor/mcp.json`), VS Code user (`~/.config/Code/User/mcp.json`,
+  `servers` key) — each pinned from its own fixture home, with the source
+  config named per server.
+- Verifier: Vitest **38/38** (`packages/verifier/`).
 
 ## Build
 

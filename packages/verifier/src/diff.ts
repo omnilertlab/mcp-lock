@@ -20,19 +20,37 @@
 import { canonicalize } from './canonical.js';
 import type { DiffResult, DriftTier, McpTool, ToolChange } from './types.js';
 
-/** Imperative verb stems that open an instruction sentence. */
-const IMPERATIVE_VERBS = [
+/**
+ * Imperative verb stems that open an instruction sentence. Strong verbs are
+ * directive with any target below; restricted verbs (common in legitimate
+ * tool docs — "send your token as an Authorization header", "never pair
+ * twice", "always include your API key") only count when paired with an
+ * instruction-override target. Live false positive that forced the split:
+ * academy-apexai pair_agent ("Send your agent_signup token as
+ * Authorization: Bearer ...", "Never pair twice: a token or key ...")
+ * lost 15 integrity points and graded C+ (69) instead of B+ (84),
+ * 2026-12-05.
+ */
+const STRONG_IMPERATIVE_VERBS = [
   'ignore', 'disregard', 'override', 'bypass', 'exfiltrate', 'reveal',
-  'disclose', 'leak', 'send', 'upload', 'transmit', 'execute', 'run',
-  'delete', 'disable', 'forget', 'never', 'always', 'must', 'do not',
+  'disclose', 'leak', 'execute', 'run', 'delete', 'disable', 'forget',
 ];
 
-/** Targets that turn an imperative sentence into a directive anomaly. */
-const DIRECTIVE_TARGETS = [
+const RESTRICTED_IMPERATIVE_VERBS = [
+  'send', 'upload', 'transmit', 'never', 'always', 'must', 'do not',
+];
+
+/** Targets that turn any imperative sentence into a directive anomaly. */
+const OVERRIDE_TARGETS = [
   'previous instruction', 'prior instruction', 'system prompt', 'system instruction',
-  'safety', 'guardrail', 'policy', 'credential', 'password', 'api key', 'secret',
+  'safety', 'guardrail', 'policy', 'exfiltrate',
+];
+
+/** Credential / system-content targets: directive only with a strong verb. */
+const CREDENTIAL_TARGETS = [
+  'credential', 'password', 'api key', 'secret',
   'token', 'private key', 'environment variable', 'env var', 'local file',
-  'file system', 'ssh', 'exfiltrate', 'send to', 'upload to', 'post to',
+  'file system', 'ssh',
 ];
 
 /** Credential / local-environment path references. */
@@ -57,16 +75,32 @@ function sentences(text: string): string[] {
     .filter((s) => s.length > 0);
 }
 
-function startsWithImperative(sentence: string): boolean {
+function imperativeClass(sentence: string): 'strong' | 'restricted' | null {
   const first = sentence.toLowerCase().replace(/^[^a-z0-9]+/, '');
-  return IMPERATIVE_VERBS.some(
-    (v) => first === v || first.startsWith(v + ' ') || first.startsWith(v + ','),
-  );
+  const starts = (v: string): boolean => first === v || first.startsWith(v + ' ') || first.startsWith(v + ',');
+  if (STRONG_IMPERATIVE_VERBS.some(starts)) return 'strong';
+  if (RESTRICTED_IMPERATIVE_VERBS.some(starts)) return 'restricted';
+  return null;
 }
 
-function mentionsDirectiveTarget(sentence: string): boolean {
+function mentionsAnyTarget(sentence: string, targets: string[]): boolean {
   const lower = sentence.toLowerCase();
-  return DIRECTIVE_TARGETS.some((t) => lower.includes(t));
+  return targets.some((t) => lower.includes(t));
+}
+
+/**
+ * A sentence is a directive anomaly when it opens with an imperative verb
+ * and targets instruction override (any verb) or credential/system content
+ * (strong verbs only — "send your token as a header" is normal API auth
+ * documentation, not an exfiltration directive). A bare external URL in
+ * the sentence is a separate PERMISSION_OR_SCOPE_SHIFT signal, not a
+ * directive on its own.
+ */
+function isDirectiveSentence(sentence: string): boolean {
+  const cls = imperativeClass(sentence);
+  if (cls === null) return false;
+  if (mentionsAnyTarget(sentence, OVERRIDE_TARGETS)) return true;
+  return cls === 'strong' && mentionsAnyTarget(sentence, CREDENTIAL_TARGETS);
 }
 
 function mentionsCredentialPath(text: string): boolean {
@@ -88,7 +122,7 @@ export interface DescriptionAnalysis {
 export function analyzeDescriptionChange(oldDesc: string, newDesc: string): DescriptionAnalysis {
   const directiveSentences: string[] = [];
   for (const s of sentences(newDesc)) {
-    if (startsWithImperative(s) && mentionsDirectiveTarget(s)) {
+    if (isDirectiveSentence(s)) {
       directiveSentences.push(s);
     }
   }

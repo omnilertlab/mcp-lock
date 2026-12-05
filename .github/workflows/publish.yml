@@ -1,0 +1,62 @@
+name: Publish to npm
+
+# Publishes @omnilertlab/mcp-lock to npm when a version tag (v*) is pushed.
+# Requires the NPM_TOKEN repository secret: an npm automation token with
+# publish access to the @omnilertlab scope.
+#   Repo → Settings → Secrets and variables → Actions → New repository secret
+#   Name: NPM_TOKEN — Value: the npm token (never paste it in chat or code).
+# The workflow fails cleanly with a clear error if the secret is missing,
+# and never prints the token (it is only passed as NODE_AUTH_TOKEN).
+# Provenance attestations are generated via GitHub OIDC (id-token: write).
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Check NPM_TOKEN secret is configured
+        if: ${{ secrets.NPM_TOKEN == '' }}
+        run: |
+          echo "::error::NPM_TOKEN secret is not set on this repo. Add it under Settings → Secrets and variables → Actions (an npm automation token with publish access to the @omnilertlab scope), then re-run this workflow."
+          exit 1
+
+      - name: Ensure npm supports provenance
+        run: npm install -g npm@latest
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and test
+        run: |
+          npm run build --workspace=@omnilertlab/mcp-lock
+          npm test --workspace=@omnilertlab/mcp-lock
+
+      - name: Verify tag matches package version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./packages/cli/package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match packages/cli/package.json version $PKG. Push a v$PKG tag instead."
+            exit 1
+          fi
+
+      - name: Publish @omnilertlab/mcp-lock
+        working-directory: packages/cli
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public --provenance

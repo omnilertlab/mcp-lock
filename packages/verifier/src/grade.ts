@@ -17,7 +17,7 @@
  *     source repository link discoverable .............. 6
  * - Availability & Latency ........ 15
  *     handshake succeeded .............................. 8
- *     latency < 1s ..................................... 4 (< 3s: 2, else 0)
+ *     initialize handshake < 1s ........................ 4 (< 3s: 2, else 0)
  *     rolling 30-day uptime — placeholder 3 pts, awarded
  *     in full until 30 days of history exists .......... 3
  *
@@ -115,10 +115,16 @@ export function gradeServer(input: GradeInputs): Grade {
   else notes.push('No source repository link discoverable.');
 
   // --- Availability & Latency /15 ---
+  // The band measures the initialize handshake only (probe.handshakeMs),
+  // falling back to total latency for probes recorded before it existed.
+  // Grading on the full-probe total flapped grades on unchanged bundles
+  // (own servers A 92 -> A- 88 across re-probes, 2026-12-05) because a
+  // slow tools/list or OAuth fetch is not handshake slowness.
   if (probe.ok) breakdown.availabilityLatency += 8;
-  if (probe.ok && probe.latencyMs < 1000) breakdown.availabilityLatency += 4;
-  else if (probe.ok && probe.latencyMs < 3000) breakdown.availabilityLatency += 2;
-  else if (probe.ok) notes.push(`Handshake latency ${probe.latencyMs}ms is slow (>=3s).`);
+  const handshakeMs = probe.handshakeMs ?? probe.latencyMs;
+  if (probe.ok && handshakeMs < 1000) breakdown.availabilityLatency += 4;
+  else if (probe.ok && handshakeMs < 3000) breakdown.availabilityLatency += 2;
+  else if (probe.ok) notes.push(`Initialize handshake ${handshakeMs}ms is slow (>=3s).`);
   breakdown.availabilityLatency += 3; // 30-day uptime placeholder until history exists
   notes.push('30-day uptime: no history yet — 3/3 placeholder points awarded.');
 

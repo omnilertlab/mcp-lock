@@ -14,6 +14,16 @@ export const LEDGER_USER_AGENT =
 export const PROBE_TIMEOUT_MS = 10_000;
 export const PROTOCOL_VERSION = '2025-06-18';
 
+/**
+ * The VM egress proxy denies sustained POST /mcp bursts with a body
+ * containing `policy_denied` (rule `POST /mcp`). A server that returns the
+ * same marker in its own error body would be misread the same way, but no
+ * genuine MCP server emits Sentinel's denial string.
+ */
+export function bodyIndicatesEgressGate(text: string): boolean {
+  return /policy_denied/i.test(text);
+}
+
 interface JsonRpcResponse {
   jsonrpc?: string;
   id?: number | string;
@@ -121,9 +131,18 @@ export async function probeServer(url: string): Promise<ProbeResult> {
     });
     sessionId = init.sessionId;
     base.httpStatus = init.status;
+    // Handshake-only latency: the initialize round-trip. The full probe
+    // also covers notifications, tools/list and the OAuth metadata fetch,
+    // so total latencyMs is dominated by slow tool lists, not by handshake
+    // speed — grading the latency band on the total flapped grades on
+    // unchanged bundles (own servers A 92 -> A- 88, 2026-12-05).
+    base.handshakeMs = Date.now() - started;
     const initRpc = parseStreamableBody(init.text);
     if (init.status < 200 || init.status >= 300 || !initRpc) {
-      base.transportError = `initialize HTTP ${init.status} (no parseable JSON-RPC body)`;
+      base.egressGate = bodyIndicatesEgressGate(init.text);
+      base.transportError = base.egressGate
+        ? `initialize HTTP ${init.status} (egress-gate policy_denied — VM proxy, not the server)`
+        : `initialize HTTP ${init.status} (no parseable JSON-RPC body)`;
       base.latencyMs = Date.now() - started;
       return base;
     }
@@ -168,7 +187,10 @@ export async function probeServer(url: string): Promise<ProbeResult> {
     );
     const toolsRpc = parseStreamableBody(toolsRes.text);
     if (toolsRes.status < 200 || toolsRes.status >= 300 || !toolsRpc) {
-      base.transportError = `tools/list HTTP ${toolsRes.status} (no parseable JSON-RPC body)`;
+      base.egressGate = bodyIndicatesEgressGate(toolsRes.text);
+      base.transportError = base.egressGate
+        ? `tools/list HTTP ${toolsRes.status} (egress-gate policy_denied — VM proxy, not the server)`
+        : `tools/list HTTP ${toolsRes.status} (no parseable JSON-RPC body)`;
       base.latencyMs = Date.now() - started;
       return base;
     }

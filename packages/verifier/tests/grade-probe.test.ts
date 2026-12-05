@@ -83,6 +83,40 @@ describe('grading', () => {
     expect(slow.score).toBe(96); // 4 latency pts lost (0 of 4, keeps 8+3)
     expect(slow.letter).toBe('A+');
   });
+
+  it('slow total probe with a fast initialize handshake keeps full latency points', () => {
+    // Regression, 2026-12-05: the latency band graded the full-probe
+    // total (initialize + notifications + tools/list + OAuth fetch), so a
+    // slow tool list flapped grades on unchanged bundles. The band now
+    // measures the initialize handshake only.
+    const g = gradeServer({
+      probe: { ...perfectProbe(), latencyMs: 4500, handshakeMs: 320 },
+      websiteUrl: 'https://example.com/docs',
+      hasRepoLink: true,
+    });
+    expect(g.score).toBe(100);
+    expect(g.breakdown.availabilityLatency).toBe(15);
+  });
+
+  it('mid-range handshake (1-3s) earns 2 of 4 latency points', () => {
+    const g = gradeServer({
+      probe: { ...perfectProbe(), latencyMs: 4500, handshakeMs: 2500 },
+      websiteUrl: 'https://example.com/docs',
+      hasRepoLink: true,
+    });
+    expect(g.score).toBe(98);
+    expect(g.breakdown.availabilityLatency).toBe(13);
+  });
+
+  it('slow handshake loses all 4 latency points', () => {
+    const g = gradeServer({
+      probe: { ...perfectProbe(), latencyMs: 5200, handshakeMs: 4500 },
+      websiteUrl: 'https://example.com/docs',
+      hasRepoLink: true,
+    });
+    expect(g.score).toBe(96);
+    expect(g.breakdown.availabilityLatency).toBe(11);
+  });
 });
 
 describe('streamable body parsing', () => {

@@ -6,10 +6,12 @@
  *
  * Commands:
  *   mcp-lock init [--config <path>] [--api <url>] [--out <path>]
- *     Scan .mcp.json / Cursor / VS Code / Claude Desktop configs, look up
- *     each remote server in the Ledger API (falling back to a live read-only
- *     probe), and write a deterministic mcp-lock.json pinning exact
- *     SHA-256 tool hashes.
+ *     Scan IDE MCP configs — .mcp.json (Claude Code project), .cursor/mcp.json
+ *     + ~/.cursor/mcp.json (Cursor), .vscode/mcp.json + ~/.config/Code/User/mcp.json
+ *     (VS Code), ~/.claude.json (Claude Code user), ~/.codeium/windsurf/mcp_config.json
+ *     (Windsurf), Claude Desktop — look up each remote server in the Ledger
+ *     API (falling back to a live read-only probe), and write a deterministic
+ *     mcp-lock.json pinning exact SHA-256 tool hashes.
  *   mcp-lock verify [--lockfile <path>] [--api <url>] [--live] [--strict]
  *     Compare pinned hashes against the Ledger API (default) or live probes
  *     (--live). Exit 0 = all pass, 1 = drift found (or unknown server with
@@ -140,10 +142,14 @@ function discoverConfigs(explicit?: string): ConfigServer[] {
   const candidates = explicit
     ? [explicit]
     : [
-        '.mcp.json',
-        '.cursor/mcp.json',
-        '.vscode/mcp.json',
-        join(homedir(), '.config', 'Claude', 'claude_desktop_config.json'),
+        '.mcp.json', // Claude Code project / generic
+        '.cursor/mcp.json', // Cursor project
+        join(homedir(), '.cursor', 'mcp.json'), // Cursor user-level
+        '.vscode/mcp.json', // VS Code workspace
+        join(homedir(), '.config', 'Code', 'User', 'mcp.json'), // VS Code user-level
+        join(homedir(), '.claude.json'), // Claude Code user-level
+        join(homedir(), '.codeium', 'windsurf', 'mcp_config.json'), // Windsurf
+        join(homedir(), '.config', 'Claude', 'claude_desktop_config.json'), // Claude Desktop
         join(homedir(), 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json'),
       ];
   const found: ConfigServer[] = [];
@@ -175,7 +181,7 @@ async function init(args: string[]): Promise<void> {
   const out = flag(args, '--out') ?? 'mcp-lock.json';
   const configs = discoverConfigs(flag(args, '--config'));
   if (configs.length === 0) {
-    fail('no MCP servers found — no .mcp.json, .cursor/mcp.json, .vscode/mcp.json, or Claude Desktop config in scope. Pass --config <path>.');
+    fail('no MCP servers found — no .mcp.json, .cursor/mcp.json, ~/.cursor/mcp.json, .vscode/mcp.json, ~/.config/Code/User/mcp.json, ~/.claude.json, ~/.codeium/windsurf/mcp_config.json, or Claude Desktop config in scope. Pass --config <path>.');
   }
   console.log(`mcp-lock init: ${configs.length} server(s) from config, Ledger API ${api}`);
   let index;
@@ -212,7 +218,7 @@ async function init(args: string[]): Promise<void> {
         tools: Object.fromEntries(full.tools.map((t) => [t.name, t.toolHash])),
       };
       pinned++;
-      console.log(`  + ${s.name}: ${full.grade.letter} (${full.grade.score}) · ${full.toolCount} tools · bundle ${full.bundleHash.slice(0, 16)}… · ${dossierUrl(full.slug)}`);
+      console.log(`  + ${s.name} (from ${s.source}): ${full.grade.letter} (${full.grade.score}) · ${full.toolCount} tools · bundle ${full.bundleHash.slice(0, 16)}… · ${dossierUrl(full.slug)}`);
     } else {
       // Fall back to a live read-only probe so init still pins the server.
       console.log(`  ? ${s.name}: not indexed in the Ledger yet — probing live (read-only)…`);

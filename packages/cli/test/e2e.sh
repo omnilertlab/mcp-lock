@@ -92,6 +92,32 @@ $CLI verify > verify-unk.log 2>&1; code=$?
 $CLI verify --strict > verify-strict.log 2>&1; code=$?
 [ "$code" -eq 1 ] && ok "verify --strict exit 1 on unknown" || { bad "verify --strict exit $code"; cat verify-strict.log; }
 
+echo "== IDE discovery: Claude Code + Windsurf + Cursor user configs =="
+mkdir -p "$TMP/home/.codeium/windsurf" "$TMP/home/.cursor"
+cat > "$TMP/home/.claude.json" <<'JSON'
+{ "mcpServers": { "omnilertlab/compliance-api": { "url": "https://omnilert-compliance-api.yazduniaca.workers.dev/mcp" } } }
+JSON
+cat > "$TMP/home/.codeium/windsurf/mcp_config.json" <<'JSON'
+{ "mcpServers": { "omnilertlab/domain-trust-api": { "url": "https://omnilert-domain-trust-api.yazduniaca.workers.dev/mcp" } } }
+JSON
+cat > "$TMP/home/.cursor/mcp.json" <<'JSON'
+{ "mcpServers": { "omnilertlab/web-markdown-api": { "url": "https://omnilert-web-markdown-api.yazduniaca.workers.dev/mcp" } } }
+JSON
+mkdir -p "$TMP/empty-proj" && cd "$TMP/empty-proj"
+HOME="$TMP/home" $CLI init --out ide-lock.json > ide-init.log 2>&1; code=$?
+[ "$code" -eq 0 ] && ok "init exit 0 from IDE user configs" || { bad "init exit $code from IDE user configs"; cat ide-init.log; }
+grep -q "3 pinned" ide-init.log && ok "init discovered Claude Code + Windsurf + Cursor user configs (3 pinned)" || { bad "IDE discovery did not pin 3"; cat ide-init.log; }
+grep -q "from .*/\.claude.json" ide-init.log && ok "init reports the source config per server" || bad "init did not report source config"
+
+echo "== IDE discovery: VS Code user-level mcp.json (servers key) =="
+mkdir -p "$TMP/home2/.config/Code/User"
+cat > "$TMP/home2/.config/Code/User/mcp.json" <<'JSON'
+{ "servers": { "omnilertlab/compliance-api": { "url": "https://omnilert-compliance-api.yazduniaca.workers.dev/mcp" } } }
+JSON
+HOME="$TMP/home2" $CLI init --out vscode-lock.json > vscode-init.log 2>&1; code=$?
+[ "$code" -eq 0 ] && ok "init exit 0 from VS Code user config" || { bad "init exit $code from VS Code user config"; cat vscode-init.log; }
+grep -q "1 pinned" vscode-init.log && ok "init read VS Code user mcp.json (servers key)" || { bad "VS Code user discovery failed"; cat vscode-init.log; }
+
 echo ""
 echo "mcp-lock e2e: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
