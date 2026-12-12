@@ -1,12 +1,12 @@
 # mcp-lock
 
-[![MCP Trust Ledger](https://omnilert-mcp-ledger-api.yazduniaca.workers.dev/v1/badge/omnilertlab-compliance-api.svg)](https://omnilert-mcp-ledger.pages.dev/server/omnilertlab-compliance-api)
+[![MCP Trust Ledger](https://ledger-api.omnilert.tech/v1/badge/omnilertlab-compliance-api.svg)](https://ledger.omnilert.tech/server/omnilertlab-compliance-api)
 
 Pin exact SHA-256 hashes of MCP server tool schemas in `mcp-lock.json` and
 verify them in CI — so an unannounced tool change on a server your agents
 connect to fails the build instead of silently changing what your AI can do.
 
-Companion CLI for the [OmniLertLab MCP Trust Ledger](https://omnilert-mcp-ledger.pages.dev),
+Companion CLI for the [OmniLertLab MCP Trust Ledger](https://ledger.omnilert.tech),
 which continuously verifies public MCP servers for protocol conformance,
 deterministic schema integrity, and unannounced specification drift.
 
@@ -42,7 +42,7 @@ Ledger API), `--strict` (fail on servers not yet indexed in the Ledger),
 {
   "version": 1,
   "generatedAt": "2026-12-02T09:24:32Z",
-  "ledgerApi": "https://omnilert-mcp-ledger-api.yazduniaca.workers.dev",
+  "ledgerApi": "https://ledger-api.omnilert.tech",
   "servers": {
     "omnilertlab/compliance-api": {
       "url": "https://omnilert-compliance-api.yazduniaca.workers.dev/mcp",
@@ -91,7 +91,7 @@ secret is set.)
   never `tools/call`) and hashes the live schemas with the same deterministic
   canonicalizer as the Ledger.
 - **Grading:** every dossier links to the server's public page, e.g.
-  [omnilertlab/compliance-api — A (90)](https://omnilert-mcp-ledger.pages.dev/server/omnilertlab-compliance-api).
+  [omnilertlab/compliance-api — A (90)](https://ledger.omnilert.tech/server/omnilertlab-compliance-api).
 - **Unknown servers** (not indexed yet) warn but do not fail `verify` unless
   `--strict` is passed.
 
@@ -122,8 +122,8 @@ it directly, so the bundle must exist in the repo. Rebuild with
 
 ## Trust Ledger API
 
-- Directory: https://omnilert-mcp-ledger.pages.dev
-- API: https://omnilert-mcp-ledger-api.yazduniaca.workers.dev (`/v1/server/:slug`,
+- Directory: https://ledger.omnilert.tech
+- API: https://ledger-api.omnilert.tech (`/v1/server/:slug`,
   `/v1/verify-lockfile`, `/v1/badge/:slug.svg`, `/v1/changes/recent`, `/rss.xml`,
   `/mcp`, `/openapi.json`, `/health`)
 - Verifier: read-only, polite (10 s timeout, 1 in-flight probe per host).

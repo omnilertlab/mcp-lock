@@ -2,7 +2,7 @@
 
 Pin exact SHA-256 hashes of MCP server tool schemas in `mcp-lock.json` and
 verify them in CI. Companion CLI for the
-[OmniLertLab MCP Trust Ledger](https://omnilert-mcp-ledger.pages.dev).
+[OmniLertLab MCP Trust Ledger](https://ledger.omnilert.tech).
 
 **Status:** implemented and tested end-to-end against the LIVE Ledger API
 (2026-12-02). The public repo `omnilertlab/mcp-lock` is **staged** at
@@ -80,4 +80,4 @@ Action (`action.yml`, composite) runs it directly.
 ```
 
 Full sample (3 own servers): `staged/mcp-lock/mcp-lock.json`.
-Dossiers: https://omnilert-mcp-ledger.pages.dev/server/omnilertlab-compliance-api
+Dossiers: https://ledger.omnilert.tech/server/omnilertlab-compliance-api

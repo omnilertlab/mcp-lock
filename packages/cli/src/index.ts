@@ -2,7 +2,7 @@
 /**
  * mcp-lock CLI — pin exact SHA-256 hashes of MCP server tool schemas in
  * mcp-lock.json and verify them in CI. Companion CLI for the OmniLertLab
- * MCP Trust Ledger (https://omnilert-mcp-ledger.pages.dev).
+ * MCP Trust Ledger (https://ledger.omnilert.tech).
  *
  * Commands:
  *   mcp-lock init [--config <path>] [--api <url>] [--out <path>]
@@ -36,8 +36,8 @@ import {
 import type { Baseline } from '../../verifier/src/index.js';
 
 const VERSION = '0.2.0';
-const DEFAULT_API = 'https://omnilert-mcp-ledger-api.yazduniaca.workers.dev';
-const DEFAULT_PAGES = 'https://omnilert-mcp-ledger.pages.dev';
+const DEFAULT_API = 'https://ledger-api.omnilert.tech';
+const DEFAULT_PAGES = 'https://ledger.omnilert.tech';
 
 const [cmd, ...rest] = process.argv.slice(2);
 

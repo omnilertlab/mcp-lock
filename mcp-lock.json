@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-02T09:24:32.565Z",
-  "ledgerApi": "https://omnilert-mcp-ledger-api.yazduniaca.workers.dev",
+  "ledgerApi": "https://ledger-api.omnilert.tech",
   "servers": {
     "omnilertlab/compliance-api": {
       "url": "https://omnilert-compliance-api.yazduniaca.workers.dev/mcp",
