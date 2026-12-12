@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.omnilertlab/mcp-trust-ledger",
+  "title": "MCP Trust Ledger",
+  "description": "Verify public MCP servers before connecting: grades, pinned SHA-256 hashes, drift alerts.",
+  "version": "0.2.1",
+  "websiteUrl": "https://ledger.omnilert.tech",
+  "repository": {
+    "source": "github",
+    "url": "https://github.com/omnilertlab/mcp-lock"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://ledger-api.omnilert.tech/mcp"
+    }
+  ]
+}
